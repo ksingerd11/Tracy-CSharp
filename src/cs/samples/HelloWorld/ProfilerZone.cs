@@ -1,13 +1,14 @@
 ﻿using System;
+using Interop.Runtime;
 using static Tracy.PInvoke;
 
 public readonly struct ProfilerZone : IDisposable
 {
     public readonly TracyCZoneCtx Context;
 
-    public uint Id => Context.Data.Id;
+    public uint Id => Context.Data.id;
 
-    public int Active => Context.Data.Active;
+    public int Active => Context.Data.active;
 
     internal ProfilerZone(TracyCZoneCtx context)
     {
@@ -16,23 +17,25 @@ public readonly struct ProfilerZone : IDisposable
 
     public void EmitName(string name)
     {
-        using var namestr = Profiler.GetCString(name, out var nameln);
-        TracyEmitZoneName(Context, namestr, nameln);
+        using var arena = new ArenaNativeAllocator(256);
+        var namestr = Profiler.GetCString(name, arena, out var nameln);
+        ___tracy_emit_zone_name(Context, namestr, nameln);
     }
 
     public void EmitColor(uint color)
     {
-        TracyEmitZoneColor(Context, color);
+        ___tracy_emit_zone_color(Context, color);
     }
 
     public void EmitText(string text)
     {
-        using var textstr = Profiler.GetCString(text, out var textln);
-        TracyEmitZoneText(Context, textstr, textln);
+        using var arena = new ArenaNativeAllocator(256);
+        var textstr = Profiler.GetCString(text, arena, out var textln);
+        ___tracy_emit_zone_text(Context, textstr, textln);
     }
 
     public void Dispose()
     {
-        TracyEmitZoneEnd(Context);
+        ___tracy_emit_zone_end(Context);
     }
 }

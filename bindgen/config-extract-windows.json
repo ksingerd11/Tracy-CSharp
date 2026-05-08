@@ -3,8 +3,30 @@
   "userIncludeDirectories": [
     "../ext/Tracy"
   ],
-  "platforms": {
-    "x86_64-pc-windows-msvc": {},
-    "aarch64-pc-windows-msvc": {}
+  "defines": {
+    "TRACY_ENABLE": "1",
+    "__TRACYAPI_H__": "1",
+    "TRACY_API": "__attribute__((visibility(\"default\")))"
+  },
+  "outputDirectory": "./ast",
+  "targetPlatforms": {
+    "windows": {
+      "x86_64-pc-windows-msvc": {
+        "systemIncludeDirectories": [
+          "C:/Program Files/Microsoft Visual Studio/18/Enterprise/VC/Tools/MSVC/14.50.35717/include",
+          "C:/Program Files (x86)/Windows Kits/10/Include/10.0.26100.0/ucrt",
+          "C:/Program Files (x86)/Windows Kits/10/Include/10.0.26100.0/um",
+          "C:/Program Files (x86)/Windows Kits/10/Include/10.0.26100.0/shared"
+        ]
+      },
+      "aarch64-pc-windows-msvc": {
+        "systemIncludeDirectories": [
+          "C:/Program Files/Microsoft Visual Studio/18/Enterprise/VC/Tools/MSVC/14.50.35717/include",
+          "C:/Program Files (x86)/Windows Kits/10/Include/10.0.26100.0/ucrt",
+          "C:/Program Files (x86)/Windows Kits/10/Include/10.0.26100.0/um",
+          "C:/Program Files (x86)/Windows Kits/10/Include/10.0.26100.0/shared"
+        ]
+      }
+    }
   }
 }

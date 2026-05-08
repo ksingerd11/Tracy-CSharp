@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
-using bottlenoselabs.C2CS.Runtime;
+using Interop.Runtime;
 using static Tracy.PInvoke;
 
 public static class Profiler
@@ -9,6 +9,7 @@ public static class Profiler
     // Plot names need to be cached for the lifetime of the program
     // seealso Tracy docs section 3.1
     private static readonly Dictionary<string, CString> PlotNameCache = new Dictionary<string, CString>();
+    private static readonly ArenaNativeAllocator _plotStringAllocator = new(65536);
 
     /// <summary>
     /// Begins a new <see cref="ProfilerZone"/> and returns the handle to that zone. Time
@@ -42,16 +43,17 @@ public static class Profiler
         [CallerFilePath] string filePath = null,
         [CallerMemberName] string memberName = null)
     {
-        using var filestr = GetCString(filePath, out var fileln);
-        using var memberstr = GetCString(memberName, out var memberln);
-        using var namestr = GetCString(zoneName, out var nameln);
-        var srcLocId = TracyAllocSrclocName(lineNumber, filestr, fileln, memberstr, memberln, namestr, nameln, color);
-        var context = TracyEmitZoneBeginAlloc(srcLocId, active ? 1 : 0);
+        using var arena = new ArenaNativeAllocator(2048);
+        var filestr = GetCString(filePath, arena, out var fileln);
+        var memberstr = GetCString(memberName, arena, out var memberln);
+        var namestr = GetCString(zoneName, arena, out var nameln);
+        var srcLocId = ___tracy_alloc_srcloc_name(lineNumber, filestr, fileln, memberstr, memberln, namestr, nameln, color);
+        var context = ___tracy_emit_zone_begin_alloc(srcLocId, active ? 1 : 0);
 
         if (text != null)
         {
-            using var textstr = GetCString(text, out var textln);
-            TracyEmitZoneText(context, textstr, textln);
+            var textstr = GetCString(text, arena, out var textln);
+            ___tracy_emit_zone_text(context, textstr, textln);
         }
 
         return new ProfilerZone(context);
@@ -78,7 +80,7 @@ public static class Profiler
     public static void PlotConfig(string name, PlotType type = PlotType.Number, bool step = false, bool fill = true, uint color = 0)
     {
         var namestr = GetPlotCString(name);
-        TracyEmitPlotConfig(namestr, (int)type, step ? 1 : 0, fill ? 1 : 0, color);
+        ___tracy_emit_plot_config(namestr, (int)type, step ? 1 : 0, fill ? 1 : 0, color);
     }
 
     /// <summary>
@@ -87,7 +89,7 @@ public static class Profiler
     public static void Plot(string name, double val)
     {
         var namestr = GetPlotCString(name);
-        TracyEmitPlot(namestr, val);
+        ___tracy_emit_plot(namestr, val);
     }
 
     /// <summary>
@@ -96,7 +98,7 @@ public static class Profiler
     public static void Plot(string name, int val)
     {
         var namestr = GetPlotCString(name);
-        TracyEmitPlotInt(namestr, val);
+        ___tracy_emit_plot_int(namestr, val);
     }
 
     /// <summary>
@@ -105,14 +107,14 @@ public static class Profiler
     public static void Plot(string name, float val)
     {
         var namestr = GetPlotCString(name);
-        TracyEmitPlotFloat(namestr, val);
+        ___tracy_emit_plot_float(namestr, val);
     }
 
     private static CString GetPlotCString(string name)
     {
-        if(!PlotNameCache.TryGetValue(name, out var plotCString))
+        if (!PlotNameCache.TryGetValue(name, out var plotCString))
         {
-            plotCString = CString.FromString(name);
+            plotCString = _plotStringAllocator.AllocateCString(name);
             PlotNameCache.Add(name, plotCString);
         }
         return plotCString;
@@ -126,8 +128,9 @@ public static class Profiler
     /// </remarks>
     public static void AppInfo(string appInfo)
     {
-        using var infostr = GetCString(appInfo, out var infoln);
-        TracyEmitMessageAppinfo(infostr, infoln);
+        using var arena = new ArenaNativeAllocator(512);
+        var infostr = GetCString(appInfo, arena, out var infoln);
+        ___tracy_emit_message_appinfo(infostr, infoln);
     }
 
 
@@ -139,7 +142,7 @@ public static class Profiler
     /// </remarks>
     public static void EmitFrameMark()
     {
-        TracyEmitFrameMark(null);
+        ___tracy_emit_frame_mark(new CString(IntPtr.Zero));
     }
 
     /// <summary>
@@ -148,22 +151,22 @@ public static class Profiler
     /// <returns></returns>
     public static bool IsConnected()
     {
-        return TracyConnected() != 0;
+        return ___tracy_connected() != 0;
     }
 
     /// <summary>
     /// Creates a <seealso cref="CString"/> for use by Tracy. Also returns the
     /// length of the string for interop convenience.
     /// </summary>
-    public static CString GetCString(string? fromString, out ulong clength)
+    public static CString GetCString(string? fromString, ArenaNativeAllocator allocator, out ulong clength)
     {
         if (fromString == null)
         {
             clength = 0;
-            return new CString(0);
+            return new CString(IntPtr.Zero);
         }
         clength = (ulong)fromString.Length;
-        return CString.FromString(fromString);
+        return allocator.AllocateCString(fromString);
     }
 
     public enum PlotType
