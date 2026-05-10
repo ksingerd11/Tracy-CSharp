@@ -14,7 +14,7 @@ internal sealed class Program
         {
             Random random = new Random();
 
-            var randomValue = (int)random.NextInt64() / 100;
+            int randomValue = (int)random.NextInt64() / 100;
             for (i = 0, end = randomValue; i < end; ++i)
             {
                 j += Math.Sin(i);

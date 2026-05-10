@@ -18,7 +18,7 @@ public readonly struct ProfilerZone : IDisposable
     public void EmitName(string name)
     {
         using var arena = new ArenaNativeAllocator(256);
-        var namestr = Profiler.GetCString(name, arena, out var nameln);
+        var namestr = Profiler.GetCString(name, arena, out ulong nameln);
         ___tracy_emit_zone_name(Context, namestr, nameln);
     }
 
@@ -30,7 +30,7 @@ public readonly struct ProfilerZone : IDisposable
     public void EmitText(string text)
     {
         using var arena = new ArenaNativeAllocator(256);
-        var textstr = Profiler.GetCString(text, arena, out var textln);
+        var textstr = Profiler.GetCString(text, arena, out ulong textln);
         ___tracy_emit_zone_text(Context, textstr, textln);
     }
 

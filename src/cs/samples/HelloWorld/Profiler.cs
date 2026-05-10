@@ -44,15 +44,15 @@ public static class Profiler
         [CallerMemberName] string memberName = null)
     {
         using var arena = new ArenaNativeAllocator(2048);
-        var filestr = GetCString(filePath, arena, out var fileln);
-        var memberstr = GetCString(memberName, arena, out var memberln);
-        var namestr = GetCString(zoneName, arena, out var nameln);
-        var srcLocId = ___tracy_alloc_srcloc_name(lineNumber, filestr, fileln, memberstr, memberln, namestr, nameln, color);
+        var filestr = GetCString(filePath, arena, out ulong fileln);
+        var memberstr = GetCString(memberName, arena, out ulong memberln);
+        var namestr = GetCString(zoneName, arena, out ulong nameln);
+        ulong srcLocId = ___tracy_alloc_srcloc_name(lineNumber, filestr, fileln, memberstr, memberln, namestr, nameln, color);
         var context = ___tracy_emit_zone_begin_alloc(srcLocId, active ? 1 : 0);
 
         if (text != null)
         {
-            var textstr = GetCString(text, arena, out var textln);
+            var textstr = GetCString(text, arena, out ulong textln);
             ___tracy_emit_zone_text(context, textstr, textln);
         }
 
@@ -129,7 +129,7 @@ public static class Profiler
     public static void AppInfo(string appInfo)
     {
         using var arena = new ArenaNativeAllocator(512);
-        var infostr = GetCString(appInfo, arena, out var infoln);
+        var infostr = GetCString(appInfo, arena, out ulong infoln);
         ___tracy_emit_message_appinfo(infostr, infoln);
     }
 
